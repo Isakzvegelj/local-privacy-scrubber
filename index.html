@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Priva helps you protect sensitive documents before they reach cloud AI. Local-first PDF and text privacy scrubbing for individuals and teams.">
+  <meta name="theme-color" content="#07111f">
+  <title>Priva — Protect sensitive documents before they reach AI</title>
+  <style>
+    :root {
+      --bg: #07111f;
+      --panel: #0d1b2d;
+      --panel-2: #10243b;
+      --text: #f4f8ff;
+      --muted: #a8b7cc;
+      --line: rgba(180, 211, 244, .16);
+      --cyan: #66e3d1;
+      --blue: #7eb6ff;
+      --warm: #ffd58a;
+      --max: 1160px;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background: radial-gradient(circle at 80% -10%, #18385b 0, transparent 38%), var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.6;
+    }
+    a { color: inherit; }
+    .wrap { width: min(var(--max), calc(100% - 40px)); margin: 0 auto; }
+    header { padding: 24px 0; border-bottom: 1px solid var(--line); }
+    nav { display: flex; justify-content: space-between; align-items: center; gap: 24px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; font-weight: 800; letter-spacing: -.03em; font-size: 1.25rem; }
+    .mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; color: var(--bg); background: linear-gradient(135deg, var(--cyan), var(--blue)); font-weight: 900; }
+    .nav-links { display: flex; gap: 24px; color: var(--muted); font-size: .95rem; }
+    .nav-links a { text-decoration: none; }
+    .nav-links a:hover { color: var(--text); }
+    .button { display: inline-flex; align-items: center; justify-content: center; border: 1px solid transparent; border-radius: 10px; padding: 11px 17px; font-weight: 750; text-decoration: none; cursor: pointer; }
+    .button-primary { color: #06111e; background: var(--cyan); }
+    .button-primary:hover { background: #8af0e1; }
+    .button-secondary { border-color: var(--line); color: var(--text); background: rgba(255,255,255,.03); }
+    .button-secondary:hover { background: rgba(255,255,255,.09); }
+    .hero { display: grid; grid-template-columns: 1.08fr .92fr; gap: 68px; align-items: center; padding: 96px 0 84px; }
+    .eyebrow { color: var(--cyan); font-size: .8rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { max-width: 720px; margin: 16px 0 22px; font-size: clamp(2.8rem, 7vw, 5.8rem); line-height: .98; letter-spacing: -.075em; }
+    .hero p { max-width: 650px; color: var(--muted); font-size: 1.18rem; }
+    .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; }
+    .note { margin-top: 17px; color: #8295ad; font-size: .9rem; }
+    .visual { position: relative; min-height: 390px; padding: 24px; border: 1px solid var(--line); border-radius: 24px; background: linear-gradient(145deg, rgba(102,227,209,.13), rgba(126,182,255,.05) 48%, rgba(255,255,255,.03)); box-shadow: 0 30px 90px rgba(0,0,0,.28); }
+    .window { overflow: hidden; height: 100%; min-height: 340px; border: 1px solid var(--line); border-radius: 16px; background: #091625; }
+    .window-top { display: flex; gap: 7px; padding: 13px 15px; border-bottom: 1px solid var(--line); }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: #49617c; }
+    .dot:first-child { background: #ff9e91; }.dot:nth-child(2) { background: var(--warm); }.dot:nth-child(3) { background: var(--cyan); }
+    .document { padding: 28px; }
+    .document-label { color: var(--muted); font-size: .78rem; }
+    .document h3 { margin: 7px 0 21px; font-size: 1.35rem; }
+    .redaction { display: flex; justify-content: space-between; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--line); color: #d8e5f5; font-size: .9rem; }
+    .tag { color: var(--cyan); font-size: .7rem; font-weight: 800; letter-spacing: .06em; }
+    section { padding: 82px 0; border-top: 1px solid var(--line); }
+    .section-head { max-width: 700px; margin-bottom: 34px; }
+    h2 { margin: 0 0 14px; font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.05; letter-spacing: -.055em; }
+    .section-head p, .card p { color: var(--muted); }
+    .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 17px; }
+    .card { padding: 25px; border: 1px solid var(--line); border-radius: 16px; background: rgba(255,255,255,.035); }
+    .card h3 { margin: 0 0 10px; font-size: 1.15rem; }
+    .icon { display: inline-grid; place-items: center; width: 35px; height: 35px; margin-bottom: 17px; border-radius: 10px; color: var(--bg); background: linear-gradient(135deg, var(--cyan), var(--blue)); font-weight: 900; }
+    .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; counter-reset: step; }
+    .step { position: relative; padding: 25px 30px 25px 0; }
+    .step:not(:last-child) { border-right: 1px solid var(--line); margin-right: 30px; }
+    .step-number { color: var(--cyan); font-size: .8rem; font-weight: 850; letter-spacing: .12em; text-transform: uppercase; }
+    .step h3 { margin: 12px 0 7px; }
+    .pricing { display: grid; grid-template-columns: repeat(3, 1fr); gap: 17px; align-items: stretch; }
+    .price-card { position: relative; padding: 29px; border: 1px solid var(--line); border-radius: 17px; background: rgba(255,255,255,.035); }
+    .price-card.featured { border-color: rgba(102,227,209,.65); background: linear-gradient(145deg, rgba(102,227,209,.14), rgba(255,255,255,.035)); }
+    .price-card h3 { margin: 0; }.price { margin: 14px 0 4px; font-size: 2.1rem; font-weight: 850; letter-spacing: -.05em; }.price small { color: var(--muted); font-size: .9rem; font-weight: 500; }
+    ul { padding-left: 20px; color: var(--muted); }.price-card li { margin: 8px 0; }
+    .banner { display: flex; justify-content: space-between; align-items: center; gap: 28px; padding: 35px; border: 1px solid rgba(102,227,209,.3); border-radius: 19px; background: linear-gradient(120deg, rgba(102,227,209,.12), rgba(126,182,255,.08)); }
+    .banner h2 { margin-bottom: 7px; font-size: 2rem; }.banner p { margin: 0; color: var(--muted); }
+    footer { padding: 30px 0 45px; color: #8295ad; font-size: .9rem; }.footer-inner { display: flex; justify-content: space-between; gap: 20px; }
+    @media (max-width: 820px) { .hero { grid-template-columns: 1fr; gap: 35px; padding-top: 65px; }.grid, .pricing { grid-template-columns: 1fr; }.steps { grid-template-columns: 1fr; }.step, .step:not(:last-child) { margin: 0; padding: 22px 0; border-right: 0; border-bottom: 1px solid var(--line); }.step:last-child { border-bottom: 0; }.banner { align-items: flex-start; flex-direction: column; }.nav-links { display: none; } }
+    @media (max-width: 520px) { .wrap { width: min(var(--max), calc(100% - 28px)); }.hero { padding-bottom: 60px; }.visual { padding: 12px; }.document { padding: 20px; } h1 { font-size: 3.1rem; }.footer-inner { flex-direction: column; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <nav aria-label="Main navigation">
+        <a class="brand" href="#top"><span class="mark">P</span><span>Priva</span></a>
+        <div class="nav-links"><a href="#how">How it works</a><a href="#why">Why Priva</a><a href="#plans">Plans</a></div>
+        <a class="button button-secondary" href="https://github.com/Isakzvegelj/local-privacy-scrubber">View on GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <div class="wrap">
+      <section class="hero" style="border-top: 0;">
+        <div>
+          <div class="eyebrow">Local-first document privacy</div>
+          <h1>Protect sensitive documents before they reach AI.</h1>
+          <p>Priva detects common personal data, credentials, and financial identifiers on your own machine—before you paste a document into ChatGPT, Claude, Gemini, or another cloud AI tool.</p>
+          <div class="actions"><a class="button button-primary" href="https://github.com/Isakzvegelj/local-privacy-scrubber">Get Priva Core</a><a class="button button-secondary" href="#plans">See the roadmap</a></div>
+          <div class="note">Open source · local processing · human review required</div>
+        </div>
+        <div class="visual" aria-label="Illustration of a document being scrubbed locally">
+          <div class="window"><div class="window-top"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div><div class="document"><div class="document-label">LOCAL DOCUMENT REVIEW</div><h3>Project brief.pdf</h3><div class="redaction"><span>Contact: [redacted locally]</span><span class="tag">EMAIL</span></div><div class="redaction"><span>Account: [redacted locally]</span><span class="tag">IBAN</span></div><div class="redaction"><span>Token: [redacted locally]</span><span class="tag">SECRET</span></div><div class="redaction"><span>Review before sharing</span><span class="tag">READY</span></div></div></div>
+        </div>
+      </section>
+
+      <section id="why">
+        <div class="section-head"><div class="eyebrow">A safer preparation step</div><h2>Keep the document on your side of the boundary.</h2><p>Cloud AI is useful. Sending raw documents without a review step is not. Priva adds a practical local checkpoint without requiring an account or a document upload.</p></div>
+        <div class="grid"><article class="card"><span class="icon">01</span><h3>Local by design</h3><p>Process PDFs and text on your own machine. The core tool does not upload source documents during processing.</p></article><article class="card"><span class="icon">02</span><h3>Built for review</h3><p>Get scrubbed text plus a category manifest. You stay responsible for checking the result before sharing it.</p></article><article class="card"><span class="icon">03</span><h3>Open foundation</h3><p>Inspect the core, run deterministic rules without the model, and adapt the workflow to your own environment.</p></article></div>
+      </section>
+
+      <section id="how">
+        <div class="section-head"><div class="eyebrow">Simple workflow</div><h2>Three steps between a raw document and a safer prompt.</h2></div>
+        <div class="steps"><article class="step"><div class="step-number">Step 01</div><h3>Drop or paste</h3><p>Use the CLI, standard input, or the interactive local wrapper for PDFs and text.</p></article><article class="step"><div class="step-number">Step 02</div><h3>Scrub locally</h3><p>Use deterministic patterns or the optional local PII model to detect sensitive spans.</p></article><article class="step"><div class="step-number">Step 03</div><h3>Review and share</h3><p>Inspect the output and manifest, then copy only what you are comfortable sending.</p></article></div>
+      </section>
+
+      <section id="plans">
+        <div class="section-head"><div class="eyebrow">Product roadmap</div><h2>Start free. Upgrade when your workflow needs more.</h2><p>Priva Core is open source today. Paid editions will focus on convenience, review quality, OCR, batch processing, and organizational support.</p></div>
+        <div class="pricing"><article class="price-card"><h3>Priva Core</h3><div class="price">Free</div><ul><li>Local Python CLI</li><li>PDF and text support</li><li>Deterministic and optional model modes</li><li>Open-source transparency</li></ul><a class="button button-secondary" href="https://github.com/Isakzvegelj/local-privacy-scrubber">Use the core</a></article><article class="price-card featured"><h3>Priva Pro</h3><div class="price">Coming next</div><ul><li>Desktop drag-and-drop app</li><li>OCR for scanned PDFs</li><li>Batch folders and review UI</li><li>Custom redaction rules</li></ul><a class="button button-primary" href="https://github.com/Isakzvegelj/local-privacy-scrubber/issues">Follow the build</a></article><article class="price-card"><h3>Priva Teams</h3><div class="price">For organizations</div><ul><li>Private deployment</li><li>Policy and rule configuration</li><li>Onboarding and support</li><li>Local-first operating model</li></ul><a class="button button-secondary" href="https://github.com/Isakzvegelj/local-privacy-scrubber/discussions">Start a conversation</a></article></div>
+      </section>
+
+      <section><div class="banner"><div><h2>Make your next AI workflow safer.</h2><p>Try the open-source core and tell us what your documents need.</p></div><a class="button button-primary" href="https://github.com/Isakzvegelj/local-privacy-scrubber">Explore Priva</a></div></section>
+    </div>
+  </main>
+
+  <footer><div class="wrap footer-inner"><span>© 2026 Priva · Open-source core</span><span>Privacy risk reduction, not a guarantee of anonymization.</span></div></footer>
+</body>
+</html>
