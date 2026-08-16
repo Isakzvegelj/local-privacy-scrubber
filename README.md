@@ -39,6 +39,23 @@ cached. `--no-model` uses only deterministic rules and does not need the model.
 Check the current licenses of all dependencies and the model before commercial
 use; this project does not grant rights to third-party models.
 
+## Recommended hardware
+
+The Python CLI is CPU-compatible and does not require a dedicated GPU.
+
+| Use case | Practical recommendation |
+| --- | --- |
+| Deterministic-only mode (`--no-model`) | 2+ CPU cores and 4 GB RAM |
+| Normal local model use | 4+ modern CPU cores and 8 GB RAM |
+| Comfortable model use and long documents | 4–8 CPU cores and 16 GB RAM |
+| GPU | Optional; Apple Silicon can use MPS when PyTorch supports it, but CPU fallback works |
+| Storage | Keep several GB free for the virtual environment, model cache, and temporary outputs |
+
+An ordinary recent laptop is sufficient. More RAM helps when processing long
+documents or running the model alongside other applications. On an 8 GB
+machine, close memory-heavy applications and prefer `--no-model` for the
+lightest workflow. A dedicated NVIDIA GPU is not required.
+
 ## Command-line usage
 
 ```bash
