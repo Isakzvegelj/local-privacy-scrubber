@@ -3,8 +3,12 @@ __pycache__/
 *.pdf
 *.docx
 *.txt
+!requirements.txt
 *.scrubbed.txt
 *.scrubbed-*.txt
 *.json
 .env
 .DS_Store
+build/
+dist/
+*.egg-info/

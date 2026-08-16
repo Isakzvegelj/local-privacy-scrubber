@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import Any
 
 MODEL_ID = "knowledgator/gliner-pii-small-v1.0"
+__version__ = "0.1.0"
+MODEL_MIN_SPAN_LENGTH = 3
 LABELS = [
     "person name", "email address", "phone number", "street address", "city",
     "date of birth", "age", "nationality", "passport number", "driver license",
@@ -32,8 +34,9 @@ def extract(path: Path) -> str:
             import pymupdf
         except ImportError:
             import fitz as pymupdf
-        doc = pymupdf.open(path)
-        return "\n\n".join(page.get_text("text") for page in doc)
+        with pymupdf.open(path) as doc:
+            page_text = [str(page.get_text("text")) for page in doc]
+        return "\n\n".join(page_text)
     return path.read_text(encoding="utf-8", errors="replace")
 
 def regex_entities(text: str) -> list[dict[str, Any]]:
@@ -60,6 +63,8 @@ def model_entities(text: str, threshold: float) -> list[dict[str, Any]]:
         for base in range(0, len(text), chunk_size):
             chunk = text[base:base + chunk_size]
             for e in model.predict_entities(chunk, LABELS, threshold=threshold):
+                if e["end"] - e["start"] < MODEL_MIN_SPAN_LENGTH:
+                    continue
                 out.append({**e, "start": e["start"] + base, "end": e["end"] + base})
         return out
     except Exception as exc:
@@ -91,11 +96,13 @@ def scrub(text: str, threshold: float) -> tuple[str, list[dict[str, Any]]]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Scrub local PDFs or text before cloud AI use")
+    ap.add_argument("--version", action="version", version=f"local-privacy-scrubber {__version__}")
     ap.add_argument("input", nargs="?", type=Path, help="PDF or text file to scrub")
     ap.add_argument("--stdin", action="store_true", help="Read text from standard input")
     ap.add_argument("-o", "--output", type=Path)
-    ap.add_argument("--threshold", type=float, default=0.35)
+    ap.add_argument("--threshold", type=float, default=0.45, help="GLiNER confidence threshold (default: 0.45)")
     ap.add_argument("--no-model", action="store_true", help="Use deterministic rules only")
+    ap.add_argument("--force", action="store_true", help="Allow replacing an existing output (never the input)")
     args = ap.parse_args()
     if args.stdin == (args.input is not None):
         ap.error("provide either an input file or --stdin")
@@ -104,10 +111,22 @@ def main() -> int:
         text = sys.stdin.read()
     else:
         input_label = str(args.input)
-        text = extract(args.input)
+        try:
+            text = extract(args.input)
+        except OSError as exc:
+            print(f"error: cannot read input: {exc}", file=sys.stderr)
+            return 2
     if not text.strip():
         print("error: no text extracted (this may be a scanned/image-only PDF); OCR is not enabled", file=sys.stderr)
         return 2
+    out = args.output or (Path("stdin.scrubbed.txt") if args.stdin else args.input.with_name(args.input.stem + ".scrubbed.txt"))
+    if not args.stdin and out.resolve() == args.input.resolve():
+        print("error: output must be different from the input", file=sys.stderr)
+        return 3
+    if out.exists() and not args.force:
+        print(f"error: refusing to overwrite existing output: {out} (use --force to replace it)", file=sys.stderr)
+        return 3
+    out.parent.mkdir(parents=True, exist_ok=True)
     if args.no_model:
         entities = merge_entities(regex_entities(text))
         clean_parts, cursor, manifest = [], 0, []
@@ -118,7 +137,6 @@ def main() -> int:
         clean = "".join(clean_parts) + text[cursor:]
     else:
         clean, manifest = scrub(text, args.threshold)
-    out = args.output or (Path("stdin.scrubbed.txt") if args.stdin else args.input.with_name(args.input.stem + ".scrubbed.txt"))
     out.write_text(clean, encoding="utf-8")
     out.with_suffix(out.suffix + ".json").write_text(json.dumps({"input": input_label, "model": None if args.no_model else MODEL_ID, "entities_redacted": len(manifest), "items": manifest}, indent=2), encoding="utf-8")
     print(f"wrote {out}")

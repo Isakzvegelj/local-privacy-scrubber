@@ -20,17 +20,28 @@ tool, not a guarantee of anonymization.
 - JSON manifest showing what categories were redacted without retaining the
   original sensitive values.
 
+This repository currently targets the `0.1.0` public release: a local,
+review-required preprocessing tool rather than a complete anonymization or
+compliance product.
+
 ## Requirements and setup
 
 - Python 3.10 or newer.
 - macOS, Linux, or another POSIX environment for the optional interactive
   `scraper.zsh` wrapper. The Python CLI is the portable core.
 
-Create an isolated environment and install dependencies:
+Create an isolated environment and install the project:
 
 ```bash
 python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
+.venv/bin/python -m pip install .
+```
+
+This installs the portable CLI and deterministic PDF/text support. To also
+install the optional local GLiNER model runtime:
+
+```bash
+.venv/bin/python -m pip install '.[model]'
 ```
 
 The first model-enabled run may download the configured GLiNER model from
@@ -66,6 +77,9 @@ lightest workflow. A dedicated NVIDIA GPU is not required.
 # Fully local deterministic mode without the GLiNER model.
 .venv/bin/python scrub.py document.pdf --no-model
 
+# Show the installed CLI version.
+.venv/bin/python scrub.py --version
+
 # Read pasted or piped text from standard input.
 printf 'Contact alice@example.com\n' | \
   .venv/bin/python scrub.py --stdin --no-model -o /tmp/clean.txt
@@ -74,6 +88,16 @@ printf 'Contact alice@example.com\n' | \
 For standard input, `--output` is recommended. Without it, the default output
 is `stdin.scrubbed.txt` in the current directory. The JSON manifest is written
 next to the text output with an additional `.json` suffix.
+
+Existing output files are never overwritten by default. Use `--force` only
+when intentionally replacing an output file; the input file itself is never
+accepted as an output path. The model threshold defaults to `0.45`; increase
+it to reduce model false positives or lower it to favor recall, then review the
+manifest:
+
+```bash
+.venv/bin/python scrub.py document.pdf --threshold 0.60
+```
 
 ## Interactive workflow
 
@@ -147,11 +171,13 @@ zsh -n scraper.zsh
 ## Project layout
 
 - `scrub.py` — portable command-line implementation.
+- `pyproject.toml` — installable package and `local-privacy-scrubber` command.
 - `scraper.zsh` — interactive file/paste wrapper.
 - `scrub-local-offline.sh` — runs the local virtualenv with Hugging Face offline
   mode enabled.
 - `tests/` — synthetic regression tests.
 - `SECURITY.md` — disclosure and privacy guidance.
+- `CHANGELOG.md` — release history.
 
 ## License
 

@@ -10,6 +10,16 @@ SCRUB = ROOT / "scrub.py"
 
 
 class ScrubTests(unittest.TestCase):
+    def test_version_flag(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRUB), "--version"],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0)
+        self.assertRegex(result.stdout.strip(), r"^local-privacy-scrubber \d+\.\d+\.\d+$")
+
     def test_no_model_redacts_sensitive_text(self):
         import scrub
 
@@ -61,6 +71,23 @@ class ScrubTests(unittest.TestCase):
         )
         self.assertEqual(result.returncode, 2)
         self.assertIn("no text", result.stderr)
+
+    def test_existing_output_is_not_overwritten_without_force(self):
+        output = ROOT / "tests" / "existing-output.txt"
+        output.write_text("keep this", encoding="utf-8")
+        try:
+            result = subprocess.run(
+                [sys.executable, str(SCRUB), "--stdin", "--no-model", "-o", str(output)],
+                input="alice@example.com\n",
+                text=True,
+                capture_output=True,
+                check=False,
+            )
+            self.assertEqual(result.returncode, 3)
+            self.assertIn("refusing to overwrite", result.stderr.lower())
+            self.assertEqual(output.read_text(), "keep this")
+        finally:
+            output.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
