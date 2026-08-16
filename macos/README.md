@@ -27,12 +27,22 @@ cd macos
 swift run
 ```
 
+Or use the project launcher from the repository root:
+
+```bash
+./macos/run-priva.sh
+```
+
 The MVP supports:
 
 - Pasting text and scrubbing it locally.
 - Opening a PDF or text file.
 - Deterministic mode through `--no-model`.
 - Copying the displayed scrubbed output from the text editor.
+
+The app shows a reminder to review the result before sharing. Priva can create
+false redactions and can miss sensitive information; it is a risk-reduction
+tool, not a guarantee of anonymization.
 
 This is a development shell, not yet a signed/distributed commercial app. The
 next product work is a real review interface, OCR, batch processing, installer,

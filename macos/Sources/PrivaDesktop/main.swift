@@ -36,6 +36,14 @@ struct ContentView: View {
                 documentPanel(title: "Scrubbed output", text: $scrubbedText, placeholder: "Your reviewed output will appear here…")
             }
 
+            Label {
+                Text("Important: review Priva's output before sharing. Automated detection can create false redactions and can miss sensitive information.")
+            } icon: {
+                Image(systemName: "exclamationmark.triangle.fill")
+            }
+            .font(.footnote)
+            .foregroundStyle(.orange)
+
             HStack {
                 Text(status)
                     .font(.callout)
