@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+*.pdf
+*.docx
+*.txt
+*.scrubbed.txt
+*.scrubbed-*.txt
+*.json
+.env
+.DS_Store
