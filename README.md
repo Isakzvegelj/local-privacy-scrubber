@@ -18,7 +18,9 @@ tool, not a guarantee of anonymization.
 - Optional local GLiNER PII detection for names, addresses, health data,
   account identifiers, and related entities.
 - Text-file and standard-input support.
+- `--stdout` mode for piping scrubbed text into another local application.
 - Interactive drag-and-drop or paste workflow with the `scraper.zsh` wrapper.
+- Experimental native macOS SwiftUI desktop shell in `macos/`.
 - JSON manifest showing what categories were redacted without retaining the
   original sensitive values.
 
@@ -92,6 +94,10 @@ lightest workflow. A dedicated NVIDIA GPU is not required.
 # Read pasted or piped text from standard input.
 printf 'Contact alice@example.com\n' | \
   .venv/bin/python scrub.py --stdin --no-model -o /tmp/clean.txt
+
+# Return only scrubbed text on stdout, with diagnostics on stderr.
+printf 'Contact alice@example.com\n' | \
+  .venv/bin/python scrub.py --stdin --no-model --stdout
 ```
 
 For standard input, `--output` is recommended. Without it, the default output
@@ -182,6 +188,7 @@ zsh -n scraper.zsh
 - `scrub.py` — portable command-line implementation.
 - `pyproject.toml` — installable package and `local-privacy-scrubber` command.
 - `scraper.zsh` — interactive file/paste wrapper.
+- `macos/` — experimental native SwiftUI desktop MVP; see `macos/README.md`.
 - `scrub-local-offline.sh` — runs the local virtualenv with Hugging Face offline
   mode enabled.
 - `tests/` — synthetic regression tests.

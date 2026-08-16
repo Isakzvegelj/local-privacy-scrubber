@@ -100,6 +100,7 @@ def main() -> int:
     ap.add_argument("input", nargs="?", type=Path, help="PDF or text file to scrub")
     ap.add_argument("--stdin", action="store_true", help="Read text from standard input")
     ap.add_argument("-o", "--output", type=Path)
+    ap.add_argument("--stdout", action="store_true", help="Write only scrubbed text to stdout and diagnostics to stderr")
     ap.add_argument("--threshold", type=float, default=0.45, help="GLiNER confidence threshold (default: 0.45)")
     ap.add_argument("--no-model", action="store_true", help="Use deterministic rules only")
     ap.add_argument("--force", action="store_true", help="Allow replacing an existing output (never the input)")
@@ -119,14 +120,15 @@ def main() -> int:
     if not text.strip():
         print("error: no text extracted (this may be a scanned/image-only PDF); OCR is not enabled", file=sys.stderr)
         return 2
-    out = args.output or (Path("stdin.scrubbed.txt") if args.stdin else args.input.with_name(args.input.stem + ".scrubbed.txt"))
-    if not args.stdin and out.resolve() == args.input.resolve():
-        print("error: output must be different from the input", file=sys.stderr)
-        return 3
-    if out.exists() and not args.force:
-        print(f"error: refusing to overwrite existing output: {out} (use --force to replace it)", file=sys.stderr)
-        return 3
-    out.parent.mkdir(parents=True, exist_ok=True)
+    out = None if args.stdout and args.output is None else (args.output or (Path("stdin.scrubbed.txt") if args.stdin else args.input.with_name(args.input.stem + ".scrubbed.txt")))
+    if out is not None:
+        if not args.stdin and out.resolve() == args.input.resolve():
+            print("error: output must be different from the input", file=sys.stderr)
+            return 3
+        if out.exists() and not args.force:
+            print(f"error: refusing to overwrite existing output: {out} (use --force to replace it)", file=sys.stderr)
+            return 3
+        out.parent.mkdir(parents=True, exist_ok=True)
     if args.no_model:
         entities = merge_entities(regex_entities(text))
         clean_parts, cursor, manifest = [], 0, []
@@ -137,10 +139,20 @@ def main() -> int:
         clean = "".join(clean_parts) + text[cursor:]
     else:
         clean, manifest = scrub(text, args.threshold)
-    out.write_text(clean, encoding="utf-8")
-    out.with_suffix(out.suffix + ".json").write_text(json.dumps({"input": input_label, "model": None if args.no_model else MODEL_ID, "entities_redacted": len(manifest), "items": manifest}, indent=2), encoding="utf-8")
+    manifest_path = out.with_suffix(out.suffix + ".json") if out is not None else None
+    if out is not None and manifest_path is not None:
+        out.write_text(clean, encoding="utf-8")
+        manifest_path.write_text(json.dumps({"input": input_label, "model": None if args.no_model else MODEL_ID, "entities_redacted": len(manifest), "items": manifest}, indent=2), encoding="utf-8")
+    if args.stdout:
+        sys.stdout.write(clean)
+        sys.stderr.write(f"redacted {len(manifest)} spans")
+        if manifest_path is not None:
+            sys.stderr.write(f"; review {manifest_path}")
+        sys.stderr.write("\n")
+        return 0
+    assert manifest_path is not None
     print(f"wrote {out}")
-    print(f"redacted {len(manifest)} spans; review {out.with_suffix(out.suffix + '.json')} before upload")
+    print(f"redacted {len(manifest)} spans; review {manifest_path} before upload")
     return 0
 
 if __name__ == "__main__":

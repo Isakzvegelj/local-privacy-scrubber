@@ -89,6 +89,18 @@ class ScrubTests(unittest.TestCase):
         finally:
             output.unlink(missing_ok=True)
 
+    def test_stdout_mode_returns_only_scrubbed_text(self):
+        result = subprocess.run(
+            [sys.executable, str(SCRUB), "--stdin", "--no-model", "--stdout"],
+            input="Email: alice@example.com\n",
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, "Email: [REDACTED:EMAIL]\n")
+        self.assertIn("redacted 1 spans", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
