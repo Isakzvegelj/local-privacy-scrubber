@@ -1,7 +1,9 @@
-# Local Privacy Scrubber
+# Priva
 
-Prepare PDFs and text for cloud AI by detecting and replacing common personal,
+Priva prepares PDFs and text for cloud AI by detecting and replacing common personal,
 financial, medical, credential, and network-sensitive data locally.
+
+Protect sensitive documents before they reach AI.
 
 The tool writes a scrubbed text file and a JSON review manifest. It never
 overwrites the input document, and the source document is not uploaded by this
@@ -20,9 +22,16 @@ tool, not a guarantee of anonymization.
 - JSON manifest showing what categories were redacted without retaining the
   original sensitive values.
 
-This repository currently targets the `0.1.0` public release: a local,
+This repository currently targets the Priva `0.1.0` public release: a local,
 review-required preprocessing tool rather than a complete anonymization or
 compliance product.
+
+The public repository is the open-source Priva core. Future product editions
+can build on the same engine:
+
+- **Priva Core** — open-source local CLI.
+- **Priva Pro** — polished desktop workflow with OCR, review, and batch tools.
+- **Priva Teams** — managed policies, deployment, and support for organizations.
 
 ## Requirements and setup
 

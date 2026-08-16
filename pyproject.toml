@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "local-privacy-scrubber"
 version = "0.1.0"
-description = "Local-first privacy scrubber for PDFs and text before cloud AI use"
+description = "Priva: local-first privacy scrubbing for PDFs and text before cloud AI use"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { file = "LICENSE" }
