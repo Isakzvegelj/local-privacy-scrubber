@@ -1,8 +1,12 @@
 #!/usr/bin/env python3
 """Local PDF/text privacy scrubber. No network calls during processing."""
 from __future__ import annotations
-import argparse, json, re, sys
+import argparse, json, os, re, sys
+from contextlib import ExitStack
 from pathlib import Path
+from shutil import copy2
+from stat import S_ISREG
+from tempfile import TemporaryDirectory
 from typing import Any
 
 MODEL_ID = "knowledgator/gliner-pii-small-v1.0"
@@ -72,14 +76,21 @@ def model_entities(text: str, threshold: float) -> list[dict[str, Any]]:
         return []
 
 def merge_entities(entities: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    # Prefer the longer/high-confidence span when detections overlap.
-    entities = sorted(entities, key=lambda e: (-float(e.get("score", 0)), -(e["end"] - e["start"])))
-    kept = []
-    for e in entities:
-        if any(e["start"] < k["end"] and e["end"] > k["start"] for k in kept):
+    # Cover every detected character. Confidence and length choose the label.
+    ranked = sorted(entities, key=lambda e: (-float(e.get("score", 0)), -(e["end"] - e["start"])))
+    merged = []
+    for rank, entity in sorted(enumerate(ranked), key=lambda item: item[1]["start"]):
+        start, end = entity["start"], entity["end"]
+        if not merged or start >= merged[-1][1]["end"]:
+            merged.append((rank, {"start": start, "end": end, "label": entity["label"], "score": entity.get("score", 1.0)}))
             continue
-        kept.append(e)
-    return sorted(kept, key=lambda e: e["start"])
+        best_rank, span = merged[-1]
+        span["end"] = max(span["end"], end)
+        if rank < best_rank:
+            span["label"] = entity["label"]
+            span["score"] = entity.get("score", 1.0)
+            merged[-1] = (rank, span)
+    return [span for _, span in merged]
 
 def scrub(text: str, threshold: float) -> tuple[str, list[dict[str, Any]]]:
     entities = merge_entities(regex_entities(text) + model_entities(text, threshold))
@@ -93,6 +104,74 @@ def scrub(text: str, threshold: float) -> tuple[str, list[dict[str, Any]]]:
         cursor = e["end"]
     parts.append(text[cursor:])
     return "".join(parts), manifest
+
+def same_file(first: Path, second: Path) -> bool:
+    if first.resolve() == second.resolve():
+        return True
+    try:
+        return first.samefile(second)
+    except FileNotFoundError:
+        return False
+
+def write_outputs(out: Path, manifest_path: Path, clean: str, manifest_json: str, force: bool) -> None:
+    out.parent.mkdir(parents=True, exist_ok=True)
+    if not force:
+        created = []
+        try:
+            with ExitStack() as files:
+                pending = []
+                for path, contents in ((out, clean), (manifest_path, manifest_json)):
+                    stream = files.enter_context(path.open("x", encoding="utf-8"))
+                    created.append((path, os.fstat(stream.fileno())))
+                    pending.append((stream, contents))
+                for stream, contents in pending:
+                    stream.write(contents)
+        except OSError:
+            for path, identity in created:
+                try:
+                    if os.path.samestat(path.lstat(), identity):
+                        path.unlink()
+                except FileNotFoundError:
+                    pass
+            raise
+        return
+
+    with TemporaryDirectory(prefix=".priva-", dir=out.parent) as directory:
+        text_stage = Path(directory) / "text"
+        manifest_stage = Path(directory) / "manifest"
+        for stage, path, contents in ((text_stage, out, clean), (manifest_stage, manifest_path, manifest_json)):
+            stage.write_text(contents, encoding="utf-8")
+            try:
+                mode = path.stat().st_mode
+            except FileNotFoundError:
+                continue
+            if not S_ISREG(mode):
+                raise OSError(f"output is not a regular file: {path}")
+            stage.chmod(mode & 0o777)
+        previous_manifest = Path(directory) / "previous-manifest"
+        try:
+            copy2(manifest_path, previous_manifest, follow_symlinks=False)
+        except FileNotFoundError:
+            had_manifest = False
+        else:
+            had_manifest = True
+
+        installed_manifest = manifest_stage.stat()
+        manifest_stage.replace(manifest_path)
+        try:
+            text_stage.replace(out)
+        except OSError:
+            try:
+                current_manifest = manifest_path.lstat()
+            except FileNotFoundError:
+                pass
+            else:
+                if os.path.samestat(current_manifest, installed_manifest):
+                    if had_manifest:
+                        previous_manifest.replace(manifest_path)
+                    else:
+                        manifest_path.unlink(missing_ok=True)
+            raise
 
 def main() -> int:
     ap = argparse.ArgumentParser(description="Scrub local PDFs or text before cloud AI use")
@@ -121,14 +200,23 @@ def main() -> int:
         print("error: no text extracted (this may be a scanned/image-only PDF); OCR is not enabled", file=sys.stderr)
         return 2
     out = None if args.stdout and args.output is None else (args.output or (Path("stdin.scrubbed.txt") if args.stdin else args.input.with_name(args.input.stem + ".scrubbed.txt")))
-    if out is not None:
-        if not args.stdin and out.resolve() == args.input.resolve():
-            print("error: output must be different from the input", file=sys.stderr)
+    manifest_path = out.with_suffix(out.suffix + ".json") if out is not None else None
+    if out is not None and manifest_path is not None:
+        try:
+            for path in (out, manifest_path):
+                if args.input is not None and same_file(path, args.input):
+                    print(f"error: output must be different from the input: {path}", file=sys.stderr)
+                    return 3
+                if not args.force and (path.exists() or path.is_symlink()):
+                    raise FileExistsError(path)
+                if path.is_dir():
+                    raise IsADirectoryError(path)
+        except FileExistsError as exc:
+            print(f"error: refusing to overwrite existing output: {exc.args[0]} (use --force to replace it)", file=sys.stderr)
             return 3
-        if out.exists() and not args.force:
-            print(f"error: refusing to overwrite existing output: {out} (use --force to replace it)", file=sys.stderr)
+        except (OSError, RuntimeError) as exc:
+            print(f"error: cannot use output path: {exc}", file=sys.stderr)
             return 3
-        out.parent.mkdir(parents=True, exist_ok=True)
     if args.no_model:
         entities = merge_entities(regex_entities(text))
         clean_parts, cursor, manifest = [], 0, []
@@ -139,10 +227,16 @@ def main() -> int:
         clean = "".join(clean_parts) + text[cursor:]
     else:
         clean, manifest = scrub(text, args.threshold)
-    manifest_path = out.with_suffix(out.suffix + ".json") if out is not None else None
     if out is not None and manifest_path is not None:
-        out.write_text(clean, encoding="utf-8")
-        manifest_path.write_text(json.dumps({"input": input_label, "model": None if args.no_model else MODEL_ID, "entities_redacted": len(manifest), "items": manifest}, indent=2), encoding="utf-8")
+        manifest_json = json.dumps({"input": input_label, "model": None if args.no_model else MODEL_ID, "entities_redacted": len(manifest), "items": manifest}, indent=2)
+        try:
+            write_outputs(out, manifest_path, clean, manifest_json, args.force)
+        except FileExistsError as exc:
+            print(f"error: refusing to overwrite existing output: {exc.filename or exc} (use --force to replace it)", file=sys.stderr)
+            return 3
+        except OSError as exc:
+            print(f"error: cannot write output: {exc}", file=sys.stderr)
+            return 3
     if args.stdout:
         sys.stdout.write(clean)
         sys.stderr.write(f"redacted {len(manifest)} spans")

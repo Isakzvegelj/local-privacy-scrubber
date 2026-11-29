@@ -10,6 +10,10 @@ overwrites the input document, and the source document is not uploaded by this
 code. Review every result manually: automated redaction is a risk-reduction
 tool, not a guarantee of anonymization.
 
+Overlapping detections share one placeholder that covers the full detected
+range. The manifest records its length and the label of the highest-confidence
+detection, using the longer detection when confidence is equal.
+
 ## Features
 
 - PDF text extraction with PyMuPDF.
@@ -104,9 +108,9 @@ For standard input, `--output` is recommended. Without it, the default output
 is `stdin.scrubbed.txt` in the current directory. The JSON manifest is written
 next to the text output with an additional `.json` suffix.
 
-Existing output files are never overwritten by default. Use `--force` only
-when intentionally replacing an output file; the input file itself is never
-accepted as an output path. The model threshold defaults to `0.45`; increase
+The scrubbed text and JSON manifest each require a new path by default.
+`--force` allows replacing either output. Both paths must point to files
+distinct from the input. The model threshold defaults to `0.45`; increase
 it to reduce model false positives or lower it to favor recall, then review the
 manifest:
 
